@@ -29,7 +29,9 @@ A reconnaissance helper for **authorized** Active Directory penetration tests an
 ```
 ADPentesting/
 ├── README.md                      # This file
-├── requirements.txt               # Python dependencies
+├── requirements.txt               # Direct runtime dependency constraints
+├── requirements-dev.txt            # Direct development dependency constraints
+├── requirements.lock               # Resolver-generated, hash-verified full lockfile
 ├── .gitignore                     # Python cache / build artifacts
 ├── .github/workflows/tests.yml    # Automated test workflow
 ├── ad_osint_recon.py              # CLI tool (username generation + environment scan)
@@ -45,8 +47,7 @@ ADPentesting/
 ```bash
 git clone <repo-url>
 cd AD-OSINT-Recon-Tool
-pip install -r requirements.txt
-pip install -r requirements-dev.txt  # test and security tooling
+python -m pip install --require-hashes -r requirements.lock
 ```
 
 ### Requirements
@@ -122,14 +123,15 @@ Before HTTP requests, the tool resolves each destination and rejects hosts with 
 ### Running Tests
 
 ```bash
+python3 -m pip install --require-hashes -r requirements.lock
 python3 -m pytest -v
-pip-audit -r requirements.txt -r requirements-dev.txt
+pip-audit -r requirements.lock
 pip check
 ```
 
 ## Development and releases
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks, pull-request expectations, and release/tagging guidance. Dependabot groups Python and GitHub Actions updates to reduce pull-request noise. GitHub's repository-level CodeQL default setup handles code scanning; the project does not define a duplicate CodeQL workflow.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks, pull-request expectations, and release/tagging guidance. Dependabot groups Python and GitHub Actions updates to reduce pull-request noise. The weekly/manual CI workflow resolves a complete `requirements.lock` from the direct constraint files using pinned `pip-tools`, includes SHA-256 hashes, and installs that exact lock on Python 3.11–3.13 before committing a changed lockfile to `main`. GitHub's repository-level CodeQL default setup handles code scanning; the project does not define a duplicate CodeQL workflow.
 
 ## names.txt Format
 
