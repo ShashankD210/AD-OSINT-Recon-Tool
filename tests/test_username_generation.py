@@ -8,6 +8,7 @@ Or:       python3 tests/test_username_generation.py
 import sys
 import os
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from ad_osint_recon import (
@@ -23,6 +24,7 @@ from ad_osint_recon import (
     escape_html,
     render_html_report,
     build_environment_report,
+    resolve_hibp_key,
 )
 
 
@@ -314,10 +316,6 @@ class TestEnvironmentReport(unittest.TestCase):
         self.assertIn("ip_whois", report)
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
-
 class TestTargetValidation(unittest.TestCase):
     def test_normalizes_hostname_case_and_trailing_dot(self):
         result = parse_target("WWW.Example.COM.")
@@ -345,3 +343,21 @@ class TestTargetValidation(unittest.TestCase):
         result = parse_target("https://[2001:db8::1]/status")
         self.assertEqual(result["type"], "ip")
         self.assertEqual(result["ip"], "2001:db8::1")
+
+
+class TestHibpKeyConfiguration(unittest.TestCase):
+    def test_explicit_key_takes_precedence(self):
+        with patch.dict(os.environ, {"HIBP_API_KEY": "environment-key"}):
+            self.assertEqual(resolve_hibp_key(" cli-key "), "cli-key")
+
+    def test_environment_key_is_used_when_cli_key_is_empty(self):
+        with patch.dict(os.environ, {"HIBP_API_KEY": " environment-key "}):
+            self.assertEqual(resolve_hibp_key(""), "environment-key")
+
+    def test_missing_key_defaults_to_empty(self):
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(resolve_hibp_key(""), "")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

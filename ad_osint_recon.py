@@ -74,6 +74,7 @@ import argparse
 import csv
 import ipaddress
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -451,6 +452,11 @@ def parse_target(target: str) -> Dict[str, str]:
     }
 
 
+def resolve_hibp_key(cli_key: str = "") -> str:
+    """Prefer an explicit key, otherwise read it from the environment."""
+    return cli_key.strip() or os.environ.get("HIBP_API_KEY", "").strip()
+
+
 def reverse_dns_lookup(ip: str) -> List[str]:
     """Reverse DNS resolution — passive, uses standard PTR lookups."""
     try:
@@ -533,7 +539,7 @@ def crtsh_subdomains(domain: str) -> List[str]:
 
     url = f"https://crt.sh/?q=%25.{domain}&output=json"
     try:
-        resp = requests.get(url, timeout=20)
+        resp = requests.get(url, timeout=20, allow_redirects=False)
         resp.raise_for_status()
         data = resp.json()
         subs = set()
@@ -610,7 +616,7 @@ def hibp_domain_breach_check(domain: str, api_key: str) -> Dict:
         "user-agent": "ad-osint-recon-authorized-pentest",
     }
     try:
-        resp = requests.get(url, headers=headers, timeout=20)
+        resp = requests.get(url, headers=headers, timeout=20, allow_redirects=False)
         resp.raise_for_status()
         breaches = resp.json()
         domain_breaches = [
@@ -885,6 +891,7 @@ def main():
     p_full.add_argument("--out", required=True, help="Output path (.json)")
 
     args = parser.parse_args()
+    args.hibp_key = resolve_hibp_key(args.hibp_key)
 
     print(
         "Reminder: only run this against systems/organizations you are "

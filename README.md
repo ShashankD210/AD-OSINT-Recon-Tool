@@ -55,6 +55,7 @@ pip install pytest          # for running tests
 - `dnspython` – DNS record lookups and reverse DNS
 - `python-whois` – WHOIS data (domain and IP)
 - `requests` – HTTP queries (crt.sh, web footprint, HIBP)
+- `pip-audit` – dependency vulnerability checks in CI
 - `pytest` – for running tests (optional)
 
 ## Usage
@@ -103,10 +104,23 @@ python3 ad_osint_recon.py full --names names.txt --domain victim.com --out full_
 
 Open `ad_username_generator.html` in any modern browser. No server or dependencies required. Generates username candidates locally — nothing is sent over the network.
 
+### Optional HaveIBeenPwned API key
+
+Set `HIBP_API_KEY` in your environment rather than passing a key on the command line, where it may be visible in process listings and shell history:
+
+```bash
+export HIBP_API_KEY="your-api-key"
+python3 ad_osint_recon.py environment-scan --target example.com --out report.json
+```
+
+The `--hibp-key` option remains available for compatibility, but the environment variable is recommended.
+
 ### Running Tests
 
 ```bash
 python3 -m pytest -v
+python3 -m pip install pip-audit
+pip-audit -r requirements.txt
 ```
 
 ## names.txt Format
