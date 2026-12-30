@@ -51,7 +51,7 @@ pip install -r requirements-dev.txt  # test and security tooling
 
 ### Requirements
 
-- Python 3.10+
+- Python 3.11+ (required by the maintained `dnspython` security release line)
 - `dnspython` – DNS record lookups and reverse DNS
 - `python-whois` – WHOIS data (domain and IP)
 - `requests` – HTTP queries (crt.sh, web footprint, HIBP)
@@ -124,11 +124,12 @@ Before HTTP requests, the tool resolves each destination and rejects hosts with 
 ```bash
 python3 -m pytest -v
 pip-audit -r requirements.txt
+pip check
 ```
 
 ## Development and releases
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks, pull-request expectations, and release/tagging guidance. Dependabot checks Python and GitHub Actions dependencies weekly.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks, pull-request expectations, and release/tagging guidance. Dependabot checks Python and GitHub Actions dependencies weekly. CodeQL also runs on pushes, pull requests, and a weekly schedule.
 
 ## names.txt Format
 

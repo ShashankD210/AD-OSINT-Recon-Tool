@@ -9,3 +9,8 @@ venv/
 *.csv
 *_report.json
 *_report.html
+
+# Generated reconnaissance reports may contain target-specific intelligence
+/report.html
+/report.pdf
+*_report.pdf

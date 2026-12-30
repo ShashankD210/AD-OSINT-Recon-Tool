@@ -11,7 +11,7 @@ Thank you for helping improve AD OSINT Recon Tool.
 
 ## Local development
 
-Use Python 3.10 or newer and a virtual environment:
+Use Python 3.11 or newer and a virtual environment:
 
 ```bash
 python -m venv .venv
@@ -19,6 +19,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -v
 pip-audit -r requirements.txt
+pip check
 ```
 
 Network-dependent behavior should be tested with mocks; the test suite must not contact third-party services.
