@@ -31,6 +31,7 @@ ADPentesting/
 ├── README.md                      # This file
 ├── requirements.txt               # Python dependencies
 ├── .gitignore                     # Python cache / build artifacts
+├── .github/workflows/tests.yml    # Automated test workflow
 ├── ad_osint_recon.py              # CLI tool (username generation + environment scan)
 ├── ad_username_generator.html     # Standalone web UI (no dependencies)
 ├── examples/
@@ -105,7 +106,7 @@ Open `ad_username_generator.html` in any modern browser. No server or dependenci
 ### Running Tests
 
 ```bash
-python3 -m pytest tests/test_username_generation.py -v
+python3 -m pytest -v
 ```
 
 ## names.txt Format

@@ -390,41 +390,64 @@ def parse_target(target: str) -> Dict[str, str]:
       - url: the normalized URL (for URL targets)
     """
     target = target.strip()
+    empty = {"target": target, "type": "domain", "domain": "", "ip": "", "url": ""}
     if not target:
-        return {"target": "", "type": "domain", "domain": "", "ip": "", "url": ""}
+        return empty
 
-    if is_ip_address(target):
-        return {
-            "target": target,
-            "type": "ip",
-            "domain": target,
-            "ip": target,
-            "url": "",
-        }
-
-    if "://" not in target:
-        candidate = target
-    else:
+    has_scheme = "://" in target
+    if has_scheme:
         parsed = urlparse(target)
-        candidate = parsed.netloc or parsed.path
+        if parsed.scheme.lower() not in {"http", "https"}:
+            raise ValueError("Only http and https URLs are supported")
+        if parsed.username or parsed.password:
+            raise ValueError("URL credentials are not allowed")
+        if not parsed.hostname:
+            raise ValueError("URL must contain a valid hostname")
+        try:
+            parsed.port  # Force validation of malformed/out-of-range ports.
+        except ValueError as exc:
+            raise ValueError("URL contains an invalid port") from exc
+        candidate = parsed.hostname
+    else:
+        candidate = target.rstrip(".")
 
-    candidate = candidate.rstrip("/").split(":")[0]
+    try:
+        address = ipaddress.ip_address(candidate)
+    except ValueError:
+        address = None
 
-    if is_ip_address(candidate):
+    if address is not None:
+        normalized_ip = str(address)
         return {
             "target": target,
             "type": "ip",
-            "domain": candidate,
-            "ip": candidate,
-            "url": target,
+            "domain": normalized_ip,
+            "ip": normalized_ip,
+            "url": target if has_scheme else "",
         }
+
+    try:
+        hostname = candidate.encode("idna").decode("ascii").lower().rstrip(".")
+    except UnicodeError as exc:
+        raise ValueError("Target contains an invalid internationalized hostname") from exc
+
+    if len(hostname) > 253 or not hostname:
+        raise ValueError("Target must be a valid DNS hostname")
+    labels = hostname.split(".")
+    if any(
+        not label
+        or len(label) > 63
+        or not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?", label)
+        for label in labels
+    ):
+        raise ValueError("Target must be a valid DNS hostname")
 
     return {
         "target": target,
-        "type": "url" if "://" in target else "domain",
-        "domain": candidate,
+        "type": "url" if has_scheme else "domain",
+        "domain": hostname,
         "ip": "",
-        "url": target,
+        "url": target if has_scheme else "",
     }
 
 
@@ -558,7 +581,7 @@ def web_footprint(domain: str) -> Dict:
     for path in ["/.well-known/security.txt", "/robots.txt"]:
         url = f"https://{domain}{path}"
         try:
-            resp = requests.get(url, timeout=10)
+            resp = requests.get(url, timeout=10, allow_redirects=False)
             result[path] = {
                 "status": resp.status_code,
                 "excerpt": resp.text[:500] if resp.status_code == 200 else None,

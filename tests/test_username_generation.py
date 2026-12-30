@@ -316,3 +316,32 @@ class TestEnvironmentReport(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class TestTargetValidation(unittest.TestCase):
+    def test_normalizes_hostname_case_and_trailing_dot(self):
+        result = parse_target("WWW.Example.COM.")
+        self.assertEqual(result["domain"], "www.example.com")
+
+    def test_rejects_unsupported_url_scheme(self):
+        with self.assertRaises(ValueError):
+            parse_target("ftp://example.com")
+
+    def test_rejects_url_credentials(self):
+        with self.assertRaises(ValueError):
+            parse_target("https://user:password@example.com")
+
+    def test_rejects_invalid_hostname(self):
+        for target in ("-bad.example", "bad..example", "bad host.example"):
+            with self.subTest(target=target):
+                with self.assertRaises(ValueError):
+                    parse_target(target)
+
+    def test_rejects_invalid_port(self):
+        with self.assertRaises(ValueError):
+            parse_target("https://example.com:99999")
+
+    def test_accepts_ipv6_url(self):
+        result = parse_target("https://[2001:db8::1]/status")
+        self.assertEqual(result["type"], "ip")
+        self.assertEqual(result["ip"], "2001:db8::1")
