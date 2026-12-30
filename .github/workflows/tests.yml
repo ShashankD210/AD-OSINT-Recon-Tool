@@ -87,7 +87,7 @@ jobs:
           name: resolved-requirements-lock
       - name: Commit lockfile when changed
         run: |
-          if git diff --quiet -- requirements.lock; then
+          if git diff --quiet -- requirements.lock && git ls-files --error-unmatch requirements.lock >/dev/null 2>&1; then
             echo "requirements.lock is already current."
             exit 0
           fi
