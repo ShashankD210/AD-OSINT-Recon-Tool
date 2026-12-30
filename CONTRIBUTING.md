@@ -16,9 +16,10 @@ Use Python 3.11 or newer and a virtual environment:
 ```bash
 python -m venv .venv
 . .venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -v
-pip-audit -r requirements.txt
+pip-audit -r requirements.txt -r requirements-dev.txt
 pip check
 ```
 
