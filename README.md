@@ -37,7 +37,7 @@ ADPentesting/
 ├── examples/
 │   └── sample_names.txt           # Sample input file with edge-case names
 └── tests/
-    └── test_username_generation.py  # Unit tests (39 tests)
+    └── test_username_generation.py  # Unit and network-safety tests
 ```
 
 ## Installation
@@ -46,7 +46,7 @@ ADPentesting/
 git clone <repo-url>
 cd ADPentesting
 pip install -r requirements.txt
-pip install pytest          # for running tests
+pip install -r requirements-dev.txt  # test and security tooling
 ```
 
 ### Requirements
@@ -55,8 +55,8 @@ pip install pytest          # for running tests
 - `dnspython` – DNS record lookups and reverse DNS
 - `python-whois` – WHOIS data (domain and IP)
 - `requests` – HTTP queries (crt.sh, web footprint, HIBP)
-- `pip-audit` – dependency vulnerability checks in CI
-- `pytest` – for running tests (optional)
+- `pytest` – test runner (development dependency)
+- `pip-audit` – dependency vulnerability checks (development dependency)
 
 ## Usage
 
@@ -115,13 +115,20 @@ python3 ad_osint_recon.py environment-scan --target example.com --out report.jso
 
 The `--hibp-key` option remains available for compatibility, but the environment variable is recommended.
 
+### Network destination safety
+
+Before HTTP requests, the tool resolves each destination and rejects hosts with any non-public IP answer (including loopback, private, link-local, and reserved ranges). Automatic redirects are disabled. This is defense in depth, not a complete DNS-rebinding defense: requests performs another DNS lookup, so use an outbound firewall or egress proxy that blocks private and link-local destinations.
+
 ### Running Tests
 
 ```bash
 python3 -m pytest -v
-python3 -m pip install pip-audit
 pip-audit -r requirements.txt
 ```
+
+## Development and releases
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks, pull-request expectations, and release/tagging guidance. Dependabot checks Python and GitHub Actions dependencies weekly.
 
 ## names.txt Format
 

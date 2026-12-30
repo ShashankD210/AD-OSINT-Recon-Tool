@@ -76,6 +76,7 @@ import ipaddress
 import json
 import os
 import re
+import socket
 import sys
 from dataclasses import dataclass
 from typing import Dict, List, Set
@@ -457,6 +458,35 @@ def resolve_hibp_key(cli_key: str = "") -> str:
     return cli_key.strip() or os.environ.get("HIBP_API_KEY", "").strip()
 
 
+def validate_public_host(host: str) -> List[str]:
+    """Reject outbound HTTP hosts that resolve to non-public addresses.
+
+    This is defense in depth. Requests resolves the hostname again when
+    connecting, so an outbound firewall or egress proxy should also block
+    private and link-local destinations to mitigate DNS-rebinding races.
+    """
+    if not host:
+        raise ValueError("HTTP destination must include a hostname")
+    try:
+        address = ipaddress.ip_address(host)
+        addresses = [address]
+    except ValueError:
+        try:
+            records = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+        except OSError as exc:
+            raise ValueError(f"Could not resolve HTTP destination: {host}") from exc
+        addresses = []
+        for record in records:
+            try:
+                addresses.append(ipaddress.ip_address(record[4][0].split("%", 1)[0]))
+            except (ValueError, IndexError, TypeError):
+                continue
+    if not addresses:
+        raise ValueError(f"HTTP destination did not resolve to an IP address: {host}")
+    if any(not address.is_global for address in addresses):
+        raise ValueError(f"HTTP destination resolves to a non-public IP address: {host}")
+    return sorted({str(address) for address in addresses})
+
 def reverse_dns_lookup(ip: str) -> List[str]:
     """Reverse DNS resolution — passive, uses standard PTR lookups."""
     try:
@@ -539,6 +569,7 @@ def crtsh_subdomains(domain: str) -> List[str]:
 
     url = f"https://crt.sh/?q=%25.{domain}&output=json"
     try:
+        validate_public_host(urlparse(url).hostname or "")
         resp = requests.get(url, timeout=20, allow_redirects=False)
         resp.raise_for_status()
         data = resp.json()
@@ -587,6 +618,7 @@ def web_footprint(domain: str) -> Dict:
     for path in ["/.well-known/security.txt", "/robots.txt"]:
         url = f"https://{domain}{path}"
         try:
+            validate_public_host(urlparse(url).hostname or "")
             resp = requests.get(url, timeout=10, allow_redirects=False)
             result[path] = {
                 "status": resp.status_code,
@@ -616,6 +648,7 @@ def hibp_domain_breach_check(domain: str, api_key: str) -> Dict:
         "user-agent": "ad-osint-recon-authorized-pentest",
     }
     try:
+        validate_public_host(urlparse(url).hostname or "")
         resp = requests.get(url, headers=headers, timeout=20, allow_redirects=False)
         resp.raise_for_status()
         breaches = resp.json()

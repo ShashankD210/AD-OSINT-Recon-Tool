@@ -7,6 +7,7 @@ Or:       python3 tests/test_username_generation.py
 
 import sys
 import os
+import socket
 import unittest
 from unittest.mock import patch
 
@@ -25,6 +26,8 @@ from ad_osint_recon import (
     render_html_report,
     build_environment_report,
     resolve_hibp_key,
+    validate_public_host,
+    web_footprint,
 )
 
 
@@ -343,6 +346,46 @@ class TestTargetValidation(unittest.TestCase):
         result = parse_target("https://[2001:db8::1]/status")
         self.assertEqual(result["type"], "ip")
         self.assertEqual(result["ip"], "2001:db8::1")
+
+
+
+class TestPublicHostValidation(unittest.TestCase):
+    @patch("ad_osint_recon.socket.getaddrinfo")
+    def test_accepts_public_ipv4_and_ipv6_results(self, getaddrinfo):
+        getaddrinfo.return_value = [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0)),
+            (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("2606:2800:220:1:248:1893:25c8:1946", 0, 0, 0)),
+        ]
+        self.assertEqual(len(validate_public_host("example.com")), 2)
+
+    @patch("ad_osint_recon.socket.getaddrinfo")
+    def test_rejects_loopback_destination(self, getaddrinfo):
+        getaddrinfo.return_value = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 0))]
+        with self.assertRaises(ValueError):
+            validate_public_host("internal.example")
+
+    @patch("ad_osint_recon.socket.getaddrinfo")
+    def test_rejects_mixed_public_and_private_dns_answers(self, getaddrinfo):
+        getaddrinfo.return_value = [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0)),
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.5", 0)),
+        ]
+        with self.assertRaises(ValueError):
+            validate_public_host("mixed.example")
+
+    @patch("ad_osint_recon.socket.getaddrinfo", side_effect=socket.gaierror("not found"))
+    def test_rejects_unresolvable_host(self, _getaddrinfo):
+        with self.assertRaises(ValueError):
+            validate_public_host("missing.example")
+
+    @patch("ad_osint_recon.requests.get")
+    @patch("ad_osint_recon.socket.getaddrinfo")
+    def test_web_footprint_does_not_request_private_destination(self, getaddrinfo, request_get):
+        getaddrinfo.return_value = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.168.1.10", 0))]
+        result = web_footprint("internal.example")
+        self.assertTrue(all("error" in item for item in result.values()))
+        request_get.assert_not_called()
+
 
 
 class TestHibpKeyConfiguration(unittest.TestCase):
