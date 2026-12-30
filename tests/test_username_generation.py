@@ -378,7 +378,7 @@ class TestPublicHostValidation(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_public_host("missing.example")
 
-    @patch("ad_osint_recon.requests.get")
+    @patch("requests.get")
     @patch("ad_osint_recon.socket.getaddrinfo")
     def test_web_footprint_does_not_request_private_destination(self, getaddrinfo, request_get):
         getaddrinfo.return_value = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.168.1.10", 0))]
