@@ -17,11 +17,13 @@ Use Python 3.11 or newer and a virtual environment:
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt -r requirements-dev.txt
+python -m pip install --require-hashes -r requirements.lock
 python -m pytest -v
-pip-audit -r requirements.txt -r requirements-dev.txt
+pip-audit -r requirements.lock
 pip check
 ```
+
+The weekly/manual GitHub Actions workflow regenerates the full lockfile with the pinned pip-tools resolver, validates hash-locked installs across Python 3.11–3.13, and commits an updated lock only after every matrix job passes. When intentionally changing dependencies, update the direct constraints in requirements.txt or requirements-dev.txt; do not hand-edit requirements.lock.
 
 Network-dependent behavior should be tested with mocks; the test suite must not contact third-party services.
 
