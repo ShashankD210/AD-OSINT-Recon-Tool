@@ -25,3 +25,7 @@ The tool is intended for authorized, passive/public-source reconnaissance.
 Do not use it to access systems or data without permission. Never include
 real credentials, API keys, personal data, or client-specific reconnaissance
 outputs in public bug reports.
+
+## Sensitive generated reports and repository history
+
+Reconnaissance reports can contain target-specific intelligence and personal data. Keep generated reports out of version control and store them only in approved, access-controlled locations. The repository ignores common generated report paths, but adding an ignore rule or deleting a tracked report does not erase earlier Git history. If a sensitive report, credential, or personal-data artifact was committed, treat it as exposed: revoke or rotate affected credentials, notify the appropriate data owner, and coordinate a repository-history rewrite with all collaborators before force-pushing rewritten history. Do not publish the affected report while cleanup is pending.

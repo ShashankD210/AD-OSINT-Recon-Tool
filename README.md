@@ -44,7 +44,7 @@ ADPentesting/
 
 ```bash
 git clone <repo-url>
-cd ADPentesting
+cd AD-OSINT-Recon-Tool
 pip install -r requirements.txt
 pip install -r requirements-dev.txt  # test and security tooling
 ```
@@ -123,13 +123,13 @@ Before HTTP requests, the tool resolves each destination and rejects hosts with 
 
 ```bash
 python3 -m pytest -v
-pip-audit -r requirements.txt
+pip-audit -r requirements.txt -r requirements-dev.txt
 pip check
 ```
 
 ## Development and releases
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks, pull-request expectations, and release/tagging guidance. Dependabot checks Python and GitHub Actions dependencies weekly. CodeQL also runs on pushes, pull requests, and a weekly schedule.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks, pull-request expectations, and release/tagging guidance. Dependabot groups Python and GitHub Actions updates to reduce pull-request noise. GitHub's repository-level CodeQL default setup handles code scanning; the project does not define a duplicate CodeQL workflow.
 
 ## names.txt Format
 

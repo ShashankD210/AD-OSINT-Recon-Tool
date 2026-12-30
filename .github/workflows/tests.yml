@@ -30,4 +30,4 @@ jobs:
       - name: Validate installed dependencies
         run: pip check
       - name: Audit dependencies
-        run: pip-audit -r requirements.txt
+        run: pip-audit -r requirements.txt -r requirements-dev.txt
