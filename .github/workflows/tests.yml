@@ -38,7 +38,7 @@ jobs:
             --output-file=requirements.lock \
             requirements.txt requirements-dev.txt
       - name: Upload resolved lockfile
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: resolved-requirements-lock
           path: requirements.lock
@@ -60,7 +60,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Download resolved lockfile
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: resolved-requirements-lock
       - name: Install exact hash-verified dependencies
@@ -86,7 +86,7 @@ jobs:
         with:
           ref: main
       - name: Download resolved lockfile
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: resolved-requirements-lock
       - name: Commit lockfile when changed
